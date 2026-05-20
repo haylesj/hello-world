@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bermuda Class 2 SAC Capital Calculator</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --border: #d8dde3;
+    --muted: #5b6573;
+    --text: #1a1f2b;
+    --accent: #0a5cff;
+    --accent-soft: #e8efff;
+    --warn: #b45309;
+    --ok: #166534;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 1.5rem;
+  }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
+  main {
+    max-width: 1080px;
+    margin: 1.5rem auto;
+    padding: 0 1rem;
+    display: grid;
+    gap: 1rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+  }
+  .panel h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  button {
+    background: var(--accent);
+    color: white;
+    border: 0;
+    padding: 0.5rem 0.9rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  button.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  button.ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  th, td {
+    text-align: right;
+    padding: 0.55rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font: inherit;
+    text-align: right;
+  }
+  td:first-child input { text-align: left; }
+  .row-actions button {
+    background: transparent;
+    color: var(--muted);
+    padding: 0.25rem 0.5rem;
+    font-size: 0.85rem;
+  }
+  .row-actions button:hover { color: #b91c1c; }
+  .driver {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .driver.minimum { background: #fef3c7; color: var(--warn); }
+  .driver.premium { background: #dcfce7; color: var(--ok); }
+  .driver.reserves { background: #ede9fe; color: #6d28d9; }
+  .totals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+  .totals .card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem 0.9rem;
+  }
+  .totals .card .label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .totals .card .value {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-top: 0.25rem;
+  }
+  details {
+    margin-top: 0.5rem;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  details summary { cursor: pointer; }
+  .note {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bermuda Class 2 SAC Capital Calculator</h1>
+  <p>Per-cell Minimum Solvency Margin for a Class 2 segregated accounts company.</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Cells</h2>
+    <table id="cells">
+      <thead>
+        <tr>
+          <th style="width:22%">Cell name</th>
+          <th>Net premiums written (USD)</th>
+          <th>Loss &amp; loss expense reserves (USD)</th>
+          <th>Required capital (MSM)</th>
+          <th>Driver</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="cells-body"></tbody>
+    </table>
+    <div class="controls" style="margin-top: 0.75rem;">
+      <button id="add">Add cell</button>
+      <button id="reset" class="ghost">Reset</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Summary</h2>
+    <div class="totals">
+      <div class="card">
+        <div class="label">Cells</div>
+        <div class="value num" id="t-count">0</div>
+      </div>
+      <div class="card">
+        <div class="label">Total cell MSM</div>
+        <div class="value num" id="t-cells">$0</div>
+      </div>
+      <div class="card">
+        <div class="label">General account minimum</div>
+        <div class="value num" id="t-general">$250,000</div>
+      </div>
+      <div class="card">
+        <div class="label">Total capital required</div>
+        <div class="value num" id="t-total">$250,000</div>
+      </div>
+    </div>
+    <details>
+      <summary>How the MSM is calculated</summary>
+      <p>
+        For each cell, the Class 2 Minimum Solvency Margin is the greatest of:
+      </p>
+      <ul>
+        <li>USD 250,000 (statutory minimum);</li>
+        <li>20% of net premiums written on the first USD 6,000,000, plus 10% of net premiums written above USD 6,000,000;</li>
+        <li>10% of loss and loss expense provisions and other insurance reserves.</li>
+      </ul>
+      <p>
+        The SAC's general account is shown with the same USD 250,000 statutory minimum. This calculator does
+        not compute the Enhanced Capital Requirement (BSCR) or the minimum liquidity ratio. Confirm figures
+        against the Insurance Act 1978 and current BMA guidance before relying on them.
+      </p>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+  const MIN_CAPITAL = 250_000;
+  const PREMIUM_BREAK = 6_000_000;
+  const tbody = document.getElementById("cells-body");
+  let nextId = 1;
+
+  const fmt = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
+
+  function parseNumber(value) {
+    if (value == null) return 0;
+    const cleaned = String(value).replace(/[^0-9.\-]/g, "");
+    const n = parseFloat(cleaned);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  function premiumTest(npw) {
+    if (npw <= PREMIUM_BREAK) return 0.20 * npw;
+    return 0.20 * PREMIUM_BREAK + 0.10 * (npw - PREMIUM_BREAK);
+  }
+
+  function calcCell(npw, reserves) {
+    const premium = premiumTest(npw);
+    const reserveTest = 0.10 * reserves;
+    const candidates = [
+      { label: "Minimum", driver: "minimum", value: MIN_CAPITAL },
+      { label: "Premium", driver: "premium", value: premium },
+      { label: "Reserves", driver: "reserves", value: reserveTest },
+    ];
+    candidates.sort((a, b) => b.value - a.value);
+    return candidates[0];
+  }
+
+  function addRow(initial = {}) {
+    const id = nextId++;
+    const tr = document.createElement("tr");
+    tr.dataset.id = id;
+    tr.innerHTML = `
+      <td><input type="text" class="name" value="${initial.name ?? "Cell " + id}" /></td>
+      <td><input type="text" inputmode="decimal" class="npw" value="${initial.npw ?? ""}" placeholder="0" /></td>
+      <td><input type="text" inputmode="decimal" class="reserves" value="${initial.reserves ?? ""}" placeholder="0" /></td>
+      <td class="num result">$0</td>
+      <td class="driver-cell"></td>
+      <td class="row-actions"><button title="Remove" aria-label="Remove">&times;</button></td>
+    `;
+    tbody.appendChild(tr);
+    tr.querySelectorAll("input").forEach((input) => {
+      input.addEventListener("input", recalc);
+    });
+    tr.querySelector(".row-actions button").addEventListener("click", () => {
+      tr.remove();
+      recalc();
+    });
+    recalc();
+  }
+
+  function recalc() {
+    let total = 0;
+    let count = 0;
+    tbody.querySelectorAll("tr").forEach((tr) => {
+      const npw = parseNumber(tr.querySelector(".npw").value);
+      const reserves = parseNumber(tr.querySelector(".reserves").value);
+      const top = calcCell(npw, reserves);
+      tr.querySelector(".result").textContent = fmt.format(top.value);
+      tr.querySelector(".driver-cell").innerHTML =
+        `<span class="driver ${top.driver}">${top.label}</span>`;
+      total += top.value;
+      count += 1;
+    });
+    document.getElementById("t-count").textContent = count.toString();
+    document.getElementById("t-cells").textContent = fmt.format(total);
+    document.getElementById("t-general").textContent = fmt.format(MIN_CAPITAL);
+    document.getElementById("t-total").textContent = fmt.format(total + MIN_CAPITAL);
+  }
+
+  document.getElementById("add").addEventListener("click", () => addRow());
+  document.getElementById("reset").addEventListener("click", () => {
+    tbody.innerHTML = "";
+    nextId = 1;
+    addRow({ name: "Cell 1" });
+  });
+
+  addRow({ name: "Cell 1" });
+})();
+</script>
+</body>
+</html>
